@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { MenuIcon } from "lucide-react"
 
 import type { NavItem, SitePublic } from "@/lib/portfolio/types"
@@ -54,6 +54,9 @@ export function SiteHeader({ site, nav }: SiteHeaderProps) {
   const openMobileNav = useCallback(() => {
     setMobileNavOpen(true)
   }, [])
+
+  /** Ignore the synthetic `click` right after a touch open (it can hit the new backdrop and close the sheet). */
+  const touchMenuOpenedAt = useRef(0)
 
   const linkClass = (href: string) =>
     cn(
@@ -125,8 +128,9 @@ export function SiteHeader({ site, nav }: SiteHeaderProps) {
           </Button>
 
           {/*
-            Controlled centered modal (not slide-in). Opening: click + pointerup for touch/pen
-            (some mobile browsers are flaky with click-only on sticky headers).
+            Touch: open on pointerdown + preventDefault so the follow-up “click” is not delivered
+            (otherwise it often lands on the modal backdrop and closes the sheet instantly).
+            Mouse / keyboard: use normal click.
           */}
           <button
             type="button"
@@ -136,13 +140,22 @@ export function SiteHeader({ site, nav }: SiteHeaderProps) {
             aria-controls="site-mobile-nav-sheet"
             className={cn(
               buttonVariants({ variant: "outline", size: "icon" }),
-              "md:hidden size-11 shrink-0 cursor-pointer touch-manipulation border-border/80 shadow-none [&_svg]:pointer-events-auto",
+              "md:hidden size-11 shrink-0 cursor-pointer touch-manipulation border-border/80 shadow-none [-webkit-tap-highlight-color:transparent] [&_svg]:pointer-events-auto",
             )}
-            onClick={openMobileNav}
-            onPointerUp={(e) => {
-              if (e.pointerType === "touch" || e.pointerType === "pen") {
-                openMobileNav()
+            onPointerDown={(e) => {
+              if (e.pointerType !== "touch" && e.pointerType !== "pen") return
+              if (e.button !== 0) return
+              e.preventDefault()
+              touchMenuOpenedAt.current = Date.now()
+              openMobileNav()
+            }}
+            onClick={() => {
+              const t = touchMenuOpenedAt.current
+              if (t && Date.now() - t < 450) {
+                touchMenuOpenedAt.current = 0
+                return
               }
+              openMobileNav()
             }}
           >
             <MenuIcon className="size-4" aria-hidden />
