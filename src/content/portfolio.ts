@@ -1,4 +1,4 @@
-import { defaultHomePageCopy, emptyPageSeo } from "@/lib/portfolio/home-page"
+import { defaultHomePageCopy } from "@/lib/portfolio/home-page"
 import type { BlogPost, NavItem, Project, SitePublic } from "@/lib/portfolio/types"
 
 export type { BlogPost, NavItem, Project, SitePublic } from "@/lib/portfolio/types"
@@ -19,8 +19,9 @@ export const fallbackSite: SitePublic = {
   avatarPublicId: "",
   logoPublicId: "",
   googleFontFamily: "",
+  themeColor: "",
+  faviconPublicId: "",
   homePage: { ...defaultHomePageCopy },
-  pageSeo: emptyPageSeo(),
 }
 
 export const fallbackNav: NavItem[] = [

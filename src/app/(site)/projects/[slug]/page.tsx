@@ -14,7 +14,7 @@ import { normalizeReturnTo, returnToLabel } from "@/lib/nav-return"
 import { ArticleAuthorProfile } from "@/components/blocks/article-author-profile"
 import { ArticleShareButtons } from "@/components/blocks/article-share-buttons"
 import { getProjectBySlug, getProjects, getResumeProfile, getSiteAndNav } from "@/lib/portfolio/queries"
-import { ogImagesFromPublicIds } from "@/lib/seo-metadata"
+import { pageMetadata } from "@/lib/page-metadata"
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -35,16 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     project.metaDescription.trim() ||
     stripHtmlToPlain(project.summaryHtml || "").slice(0, 280) ||
     project.summary
-  const og = ogImagesFromPublicIds(project.featuredImagePublicId, site.avatarPublicId)
-  return {
-    title,
-    description: desc,
-    openGraph: {
-      title,
-      description: desc,
-      ...(og ? { images: og } : {}),
-    },
-  }
+  return pageMetadata(`/projects/${slug}`, { title, description: desc, image: project.featuredImagePublicId })
 }
 
 export default async function ProjectDetailPage({ params, searchParams }: Props) {
@@ -68,14 +59,14 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
     stripHtmlToPlain(project.summaryHtml || "").slice(0, 220) || project.summary
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
+    <article className="site-container py-14 sm:py-20">
       <Button
         variant="ghost"
-        className="-ml-2 mb-10 gap-1 text-muted-foreground"
+        className="mb-10 h-auto gap-1.5 border-0 bg-transparent p-0 text-base font-medium underline decoration-2 underline-offset-4 hover:bg-transparent hover:opacity-60"
         nativeButton={false}
         render={<Link href={backHref} />}
       >
-        <ArrowLeftIcon className="size-4" />
+        <ArrowLeftIcon className="size-4" aria-hidden />
         {backLabel}
       </Button>
 

@@ -1,8 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import { toast } from "sonner"
+import { NavigationEditor } from "@/components/dashboard/navigation-editor"
 
 import { updateSiteConfigAction } from "@/app/dashboard/actions"
+import { FaviconUpload } from "@/components/dashboard/favicon-upload"
 import { HeroImageUpload } from "@/components/dashboard/hero-image-upload"
 import { LogoUpload } from "@/components/dashboard/logo-upload"
 import { SITE_GOOGLE_FONT_OPTIONS, sanitizeGoogleFontFamily } from "@/lib/google-fonts"
@@ -16,8 +19,11 @@ type Props = {
   initial: SiteConfigRow
 }
 
+const DEFAULT_THEME_COLOR = "#6d28d9"
+
 export function SiteSettingsForm({ initial }: Props) {
-  const navJson = JSON.stringify(initial.nav_items ?? [], null, 2)
+  const [useCustomColor, setUseCustomColor] = useState(Boolean(initial.theme_color))
+  const [themeColor, setThemeColor] = useState(initial.theme_color || DEFAULT_THEME_COLOR)
 
   async function action(formData: FormData) {
     const result = await updateSiteConfigAction(formData)
@@ -36,6 +42,11 @@ export function SiteSettingsForm({ initial }: Props) {
       />
 
       <LogoUpload key={initial.logo_public_id || "no-logo"} currentPublicId={initial.logo_public_id} />
+
+      <FaviconUpload
+        key={initial.favicon_public_id || "no-favicon"}
+        currentPublicId={initial.favicon_public_id}
+      />
 
       <form action={action} className="space-y-8">
         <section className="space-y-4">
@@ -58,6 +69,42 @@ export function SiteSettingsForm({ initial }: Props) {
             <p className="text-xs text-muted-foreground leading-relaxed">
               Applies to the whole public site and dashboard. Only curated families are listed for reliable
               loading.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="theme_color_picker">Theme color</Label>
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                type="color"
+                id="theme_color_picker"
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
+                disabled={!useCustomColor}
+                className="h-10 w-14 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <Input
+                value={useCustomColor ? themeColor : ""}
+                onChange={(e) => setThemeColor(e.target.value)}
+                disabled={!useCustomColor}
+                placeholder={DEFAULT_THEME_COLOR}
+                spellCheck={false}
+                autoComplete="off"
+                maxLength={7}
+                className="w-32 font-mono uppercase disabled:opacity-50"
+              />
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={!useCustomColor}
+                  onChange={(e) => setUseCustomColor(!e.target.checked)}
+                />
+                Use default violet
+              </label>
+            </div>
+            <input type="hidden" name="theme_color" value={useCustomColor ? themeColor : ""} />
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Applies to buttons, links, and highlights across the whole site, in both light and dark mode.
             </p>
           </div>
         </section>
@@ -145,17 +192,7 @@ export function SiteSettingsForm({ initial }: Props) {
           </div>
         </section>
 
-        <section className="space-y-4">
-          <h2 className="font-heading text-lg font-semibold">Header navigation</h2>
-          <p className="text-sm text-muted-foreground">
-            JSON array of objects with <code className="rounded bg-muted px-1">href</code> and{" "}
-            <code className="rounded bg-muted px-1">label</code> keys (same shape as the default).
-          </p>
-          <div className="space-y-2">
-            <Label htmlFor="nav_items">nav_items</Label>
-            <Textarea id="nav_items" name="nav_items" rows={10} defaultValue={navJson} spellCheck={false} />
-          </div>
-        </section>
+        <NavigationEditor initial={initial.nav_items ?? []} />
 
         <Button type="submit">Save changes</Button>
       </form>

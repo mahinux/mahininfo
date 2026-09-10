@@ -5,32 +5,21 @@ import { ContactPageView } from "@/components/blocks/contact-page-view"
 import { CONTACT_WHATSAPP_E164 } from "@/lib/contact-constants"
 import { stripHtmlToPlain } from "@/lib/html-utils"
 import { getResumeProfile, getSiteAndNav } from "@/lib/portfolio/queries"
-import { ogImagesFromPublicIds } from "@/lib/seo-metadata"
+import { pageMetadata } from "@/lib/page-metadata"
 import { buildResumeVCard } from "@/lib/vcard"
 
 export async function generateMetadata(): Promise<Metadata> {
   const [{ site }, resume] = await Promise.all([getSiteAndNav(), getResumeProfile()])
-  const seo = site.pageSeo.about
   const displayName = resume.displayName.trim() || site.name
-  const fallbackDesc =
+  const description =
     stripHtmlToPlain(resume.aboutText || "").slice(0, 160) ||
     resume.headline ||
-    `Contact, social links, and booking — ${site.name}`
-  const title = `Contact — ${displayName}`
-  const description =
-    seo.metaDescription.trim() ||
     `Reach ${displayName} by email, social profiles, WhatsApp, or book a meeting.`
-  const og = ogImagesFromPublicIds(seo.ogImagePublicId, site.avatarPublicId)
-  const ogTitle = `${displayName} — Contact`
-  return {
-    title,
-    description: description.length > 320 ? `${description.slice(0, 317)}…` : description,
-    openGraph: {
-      title: ogTitle,
-      description: fallbackDesc,
-      ...(og ? { images: og } : {}),
-    },
-  }
+  return pageMetadata("/contact", {
+    title: `Contact — ${displayName}`,
+    description,
+    image: site.avatarPublicId,
+  })
 }
 
 export default async function ContactPage() {
@@ -54,8 +43,7 @@ export default async function ContactPage() {
       siteName={site.name}
       displayEmail={displayEmail}
       vcard={vcard}
-      calendlyTitle={hp.calendlyTitle}
-      calendlyDescription={hp.calendlyDescription}
+      meetingEmbedCode={hp.meetingEmbedCode}
     />
   )
 }

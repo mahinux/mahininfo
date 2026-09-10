@@ -1,8 +1,4 @@
-export type PageSeoFields = {
-  metaTitle: string
-  metaDescription: string
-  ogImagePublicId: string
-}
+import type { SeoFields } from "@/lib/seo-fields"
 
 /** Hero-style intro block for `/projects` and `/blog` listing pages. */
 export type ListingPageHeroCopy = {
@@ -12,6 +8,10 @@ export type ListingPageHeroCopy = {
 }
 
 export type HomePageCopy = {
+  seoPages: Record<string, SeoFields>
+  imageAlts: Record<string, string>
+  heroTitle: string
+  heroContactText: string
   heroBadge: string
   heroHeadingLead: string
   heroHeadingHighlight: string
@@ -22,7 +22,10 @@ export type HomePageCopy = {
   writingTitle: string
   writingDescription: string
   calendlyTitle: string
+  meetingEmbedCode: string
   calendlyDescription: string
+  /** Raw <script> tags injected before </head> on every page (Google Analytics, GTM, tracking pixels). */
+  headScripts: string
   projectsListing: ListingPageHeroCopy
   blogListing: ListingPageHeroCopy
   /** Homepage “client logos” strip heading (empty = use built-in default). */
@@ -37,13 +40,7 @@ export type HomePageCopy = {
 export type NavItem = {
   href: string
   label: string
-}
-
-export type SitePageSeo = {
-  home: PageSeoFields
-  projects: PageSeoFields
-  blog: PageSeoFields
-  about: PageSeoFields
+  icon?: "linkedin" | "dribbble" | "github" | "twitter" | "instagram" | "website"
 }
 
 export type SitePublic = {
@@ -63,10 +60,12 @@ export type SitePublic = {
   logoPublicId: string
   /** Google Font family for the whole site (empty = Geist from next/font). */
   googleFontFamily: string
+  /** Custom hex theme color (e.g. `#6d28d9`); empty = default violet. */
+  themeColor: string
+  /** Cloudinary public_id for the browser tab icon; empty = default favicon.ico. */
+  faviconPublicId: string
   /** Editable home sections (from site_config.home_page). */
   homePage: HomePageCopy
-  /** Per-route SEO + OG image public ids (from site_config). */
-  pageSeo: SitePageSeo
 }
 
 export type Project = {

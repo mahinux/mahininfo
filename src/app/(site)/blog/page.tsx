@@ -2,28 +2,17 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { BlogPagination } from "@/components/blocks/blog-pagination"
-import { BlogPostCard } from "@/components/blocks/blog-post-card"
+import { BlogListItem } from "@/components/blocks/blog-list-item"
 import { BlogSearchBar } from "@/components/blocks/blog-search-bar"
 import { filterBlogPostsByQuery, sliceBlogListingPage } from "@/lib/blog-listing"
 import { getBlogPosts, getSiteAndNav } from "@/lib/portfolio/queries"
-import { ogImagesFromPublicIds } from "@/lib/seo-metadata"
+import { pageMetadata } from "@/lib/page-metadata"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getSiteAndNav()
-  const seo = site.pageSeo.blog
-  const title = seo.metaTitle.trim() || `Blog — ${site.name}`
-  const description =
-    seo.metaDescription.trim() || site.homePage.blogListing.description.slice(0, 320)
-  const og = ogImagesFromPublicIds(seo.ogImagePublicId, site.avatarPublicId)
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      ...(og ? { images: og } : {}),
-    },
-  }
+  const title = `Blog — ${site.name}`
+  const description = site.homePage.blogListing.description.slice(0, 320)
+  return pageMetadata("/blog", { title, description, image: site.avatarPublicId })
 }
 
 type Props = {
@@ -48,8 +37,8 @@ export default async function BlogPage({ searchParams }: Props) {
   const { posts, page, totalPages, total } = sliceBlogListingPage(filtered, pageRaw)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-      <div className="max-w-2xl rounded-xl bg-gradient-to-b from-[var(--surface)] via-[var(--surface-raised)] to-[var(--surface)] p-6 ring-1 ring-[color:var(--border-subtle)] sm:p-8">
+    <div className="site-container py-14 sm:py-20">
+      <div className="space-y-3">
         <p className="text-sm font-medium uppercase tracking-wider text-primary">{hero.kicker}</p>
         <h1 className="mt-2 font-heading text-4xl font-semibold tracking-tight sm:text-5xl">{hero.title}</h1>
         <p className="mt-6 text-lg text-muted-foreground leading-relaxed">{hero.description}</p>
@@ -66,14 +55,14 @@ export default async function BlogPage({ searchParams }: Props) {
           .
         </p>
       ) : (
-        <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-10">
           {posts.map((post, i) => (
             <li
               key={post.slug}
-              className="animate-fade-in-up opacity-0 [animation-fill-mode:both]"
+              className="animate-fade-in-up py-6 opacity-0 first:pt-0 [animation-fill-mode:both]"
               style={{ animationDelay: `${Math.min(i, 14) * 50}ms` }}
             >
-              <BlogPostCard post={post} metaVariant="default" returnTo="/blog" />
+              <BlogListItem post={post} returnTo="/blog" />
             </li>
           ))}
         </ul>

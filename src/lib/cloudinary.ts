@@ -82,6 +82,10 @@ export function cloudinaryProfileImageUrl(
   /** When set (e.g. dashboard preview), builds URLs without server-only Cloudinary env. */
   cloudNameOverride?: string,
 ): string | null {
+  const raw = publicId?.trim() ?? ""
+  if (/^https?:\/\/res\.cloudinary\.com\//i.test(raw)) {
+    return raw.replace(/^http:/i, "https:")
+  }
   const cloud = cloudNameOverride?.trim() || getCloudinaryCloudName()
   const id = resolvedPublicId(publicId)
   if (!cloud || !id) return null
@@ -176,6 +180,27 @@ export function cloudinaryBodyImageUrl(publicId: string | null | undefined): str
 
   const safeId = encodePublicIdSegments(id)
   const transforms = "c_limit,w_1200,q_auto,f_auto"
+  return `https://res.cloudinary.com/${cloud}/image/upload/${transforms}/${safeId}`
+}
+
+/** Square favicon/app icon (delivery URL). */
+export function cloudinaryFaviconUrl(
+  publicId: string | null | undefined,
+  size = 64
+): string | null {
+  const raw = typeof publicId === "string" ? publicId.trim() : ""
+  if (!raw) return null
+
+  if (/^https?:\/\/res\.cloudinary\.com\//i.test(raw)) {
+    return raw.startsWith("http://") ? raw.replace(/^http:/i, "https:") : raw
+  }
+
+  const cloud = getCloudinaryCloudName()
+  const id = resolvedPublicId(raw)
+  if (!cloud || !id) return null
+
+  const safeId = encodePublicIdSegments(id)
+  const transforms = `c_fill,g_auto,w_${size},h_${size},q_auto,f_auto`
   return `https://res.cloudinary.com/${cloud}/image/upload/${transforms}/${safeId}`
 }
 

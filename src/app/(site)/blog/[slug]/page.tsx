@@ -4,7 +4,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { BlogArticleBody } from "@/components/blocks/blog-body"
 import { Separator } from "@/components/ui/separator"
@@ -13,7 +12,7 @@ import { normalizeReturnTo, returnToLabel } from "@/lib/nav-return"
 import { ArticleAuthorProfile } from "@/components/blocks/article-author-profile"
 import { ArticleShareButtons } from "@/components/blocks/article-share-buttons"
 import { getBlogPostBySlug, getBlogPosts, getResumeProfile, getSiteAndNav } from "@/lib/portfolio/queries"
-import { ogImagesFromPublicIds } from "@/lib/seo-metadata"
+import { pageMetadata } from "@/lib/page-metadata"
 import { formatDate } from "@/lib/format"
 
 type Props = {
@@ -32,16 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!post) return { title: "Post" }
   const title = post.metaTitle.trim() || post.title
   const description = post.metaDescription.trim() || post.excerpt
-  const og = ogImagesFromPublicIds(post.featuredImagePublicId, site.avatarPublicId)
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      ...(og ? { images: og } : {}),
-    },
-  }
+  return pageMetadata(`/blog/${slug}`, { title, description, image: post.featuredImagePublicId, article: true, publishedAt: post.date })
 }
 
 export default async function BlogPostPage({ params, searchParams }: Props) {
@@ -60,14 +50,14 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
   const heroUrl = cloudinaryFeaturedImageUrl(post.featuredImagePublicId, "hero")
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
+    <article className="site-container py-14 sm:py-20">
       <Button
         variant="ghost"
-        className="-ml-2 mb-10 gap-1 text-muted-foreground"
+        className="mb-10 h-auto gap-1.5 border-0 bg-transparent p-0 text-base font-medium underline decoration-2 underline-offset-4 hover:bg-transparent hover:opacity-60"
         nativeButton={false}
         render={<Link href={backHref} />}
       >
-        <ArrowLeftIcon className="size-4" />
+        <ArrowLeftIcon className="size-4" aria-hidden />
         {backLabel}
       </Button>
 
@@ -85,14 +75,9 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
       ) : null}
 
       <header>
-        <div className="flex flex-wrap items-center gap-2">
-          <time dateTime={post.date} className="text-sm text-muted-foreground">
-            {formatDate(post.date)}
-          </time>
-          <Badge variant="secondary" className="font-normal">
-            {post.readingMinutes} min read
-          </Badge>
-        </div>
+        <time dateTime={post.date} className="text-sm text-muted-foreground">
+          {formatDate(post.date)}
+        </time>
         <h1 className="mt-4 font-heading text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
           {post.title}
         </h1>

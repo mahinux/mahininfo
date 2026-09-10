@@ -1,9 +1,5 @@
-import type { HomePageCopy, ListingPageHeroCopy, SitePageSeo, SitePublic } from "@/lib/portfolio/types"
-
-export function emptyPageSeo(): SitePageSeo {
-  const z = { metaTitle: "", metaDescription: "", ogImagePublicId: "" }
-  return { home: { ...z }, projects: { ...z }, blog: { ...z }, about: { ...z } }
-}
+import type { HomePageCopy, ListingPageHeroCopy, SitePublic } from "@/lib/portfolio/types"
+import { readSeoPages, readStringMap } from "@/lib/seo-fields"
 
 const defaultProjectsListing: ListingPageHeroCopy = {
   kicker: "Projects",
@@ -20,6 +16,12 @@ const defaultBlogListing: ListingPageHeroCopy = {
 }
 
 export const defaultHomePageCopy: HomePageCopy = {
+  seoPages: {},
+  imageAlts: {},
+  meetingEmbedCode: "https://calendly.com/mahintekx/30min",
+  headScripts: "",
+  heroTitle: "Hi, I'm Mahin, a product designer and builder.",
+  heroContactText: "Interested in working together? Reach out at",
   heroBadge: "UX → AI products",
   heroHeadingLead: "Designing and shipping",
   heroHeadingHighlight: "intelligent interfaces",
@@ -59,7 +61,11 @@ export function parseHomePageJson(raw: unknown): HomePageCopy {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
   const d = defaultHomePageCopy
   return {
+    seoPages: readSeoPages(o.seoPages),
+    imageAlts: readStringMap(o.imageAlts),
     heroBadge: pickStr(o.heroBadge) || d.heroBadge,
+    heroTitle: typeof o.heroTitle === "string" ? o.heroTitle : [pickStr(o.heroHeadingLead), pickStr(o.heroHeadingHighlight)].filter(Boolean).join(" ") || d.heroTitle,
+    heroContactText: typeof o.heroContactText === "string" ? o.heroContactText : d.heroContactText,
     heroHeadingLead: pickStr(o.heroHeadingLead) || d.heroHeadingLead,
     heroHeadingHighlight: pickStr(o.heroHeadingHighlight) || d.heroHeadingHighlight,
     heroIntro: pickStr(o.heroIntro),
@@ -68,6 +74,8 @@ export function parseHomePageJson(raw: unknown): HomePageCopy {
     writingTitle: pickStr(o.writingTitle) || d.writingTitle,
     writingDescription: pickStr(o.writingDescription) || d.writingDescription,
     calendlyTitle: pickStr(o.calendlyTitle) || d.calendlyTitle,
+    meetingEmbedCode: typeof o.meetingEmbedCode === "string" ? o.meetingEmbedCode : d.meetingEmbedCode,
+    headScripts: typeof o.headScripts === "string" ? o.headScripts : d.headScripts,
     calendlyDescription: pickStr(o.calendlyDescription) || d.calendlyDescription,
     projectsListing: parseListingHero(o.projectsListing, d.projectsListing),
     blogListing: parseListingHero(o.blogListing, d.blogListing),

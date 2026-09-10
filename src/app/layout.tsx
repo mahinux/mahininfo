@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
 import type { CSSProperties } from "react"
 import { Geist, Geist_Mono } from "next/font/google"
+import Script from "next/script"
 
 import { Toaster } from "@/components/ui/sonner"
-import { fallbackSite } from "@/content/portfolio"
+import { cloudinaryFaviconUrl } from "@/lib/cloudinary"
 import { googleFontsStylesheetHref, sanitizeGoogleFontFamily } from "@/lib/google-fonts"
+import { parseHeadScripts } from "@/lib/head-scripts"
 import { getSiteAndNav } from "@/lib/portfolio/queries"
+import { contrastingForeground } from "@/lib/theme-color"
 
 import "./globals.css"
 
@@ -19,12 +22,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
-export const metadata: Metadata = {
-  title: {
-    default: `${fallbackSite.name} — ${fallbackSite.tagline}`,
-    template: `%s — ${fallbackSite.name}`,
-  },
-  description: fallbackSite.description,
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getSiteAndNav()
+  const faviconUrl = cloudinaryFaviconUrl(site.faviconPublicId, 64)
+  return {
+    title: {
+      default: `${site.name} — ${site.tagline}`,
+      template: `%s — ${site.name}`,
+    },
+    description: site.description,
+    ...(faviconUrl ? { icons: { icon: faviconUrl } } : {}),
+  }
 }
 
 export default async function RootLayout({
@@ -35,18 +43,23 @@ export default async function RootLayout({
   const { site } = await getSiteAndNav()
   const googleFont = sanitizeGoogleFontFamily(site.googleFontFamily)
   const googleFontHref = googleFontsStylesheetHref(googleFont)
+  const headScripts = parseHeadScripts(site.homePage.headScripts)
 
-  const googleFontVar: CSSProperties | undefined = googleFont
-    ? {
-        ["--font-geist-sans" as string]: `"${googleFont}", ui-sans-serif, system-ui, sans-serif`,
-      }
-    : undefined
+  const themeVars: Record<string, string> = {}
+  if (googleFont) {
+    themeVars["--font-geist-sans"] = `"${googleFont}", ui-sans-serif, system-ui, sans-serif`
+  }
+  if (site.themeColor) {
+    themeVars["--primary"] = site.themeColor
+    themeVars["--primary-foreground"] = contrastingForeground(site.themeColor)
+  }
+  const themeStyle: CSSProperties | undefined = Object.keys(themeVars).length ? themeVars : undefined
 
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
-      style={googleFontVar}
+      style={themeStyle}
     >
       <head>
         {googleFontHref ? (
@@ -60,6 +73,13 @@ export default async function RootLayout({
       <body className="relative flex min-h-full flex-col font-sans">
         {children}
         <Toaster position="top-center" richColors />
+        {headScripts.map((script, i) =>
+          script.type === "src" ? (
+            <Script key={i} src={script.src} async={script.async} defer={script.defer} strategy="afterInteractive" />
+          ) : (
+            <Script key={i} id={`head-script-${i}`} strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: script.code }} />
+          ),
+        )}
       </body>
     </html>
   )

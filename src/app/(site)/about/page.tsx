@@ -1,34 +1,22 @@
 import type { Metadata } from "next"
 
 import { AboutResumeView } from "@/components/blocks/about-resume"
-import { getResumeProfile, getSiteAndNav } from "@/lib/portfolio/queries"
+import { getProjects, getResumeProfile, getSiteAndNav } from "@/lib/portfolio/queries"
 import { stripHtmlToPlain } from "@/lib/html-utils"
-import { ogImagesFromPublicIds } from "@/lib/seo-metadata"
+import { pageMetadata } from "@/lib/page-metadata"
 
 export async function generateMetadata(): Promise<Metadata> {
   const [{ site }, resume] = await Promise.all([getSiteAndNav(), getResumeProfile()])
-  const seo = site.pageSeo.about
-  const displayName = resume.displayName.trim() || site.name
-  const fallbackDesc =
+
+  const description =
     stripHtmlToPlain(resume.aboutText || "").slice(0, 160) ||
     resume.headline ||
     `Resume and background — ${site.name}`
-  const title = seo.metaTitle.trim() || "About"
-  const description = seo.metaDescription.trim() || fallbackDesc
-  const og = ogImagesFromPublicIds(seo.ogImagePublicId, site.avatarPublicId)
-  const ogTitle = seo.metaTitle.trim() ? title : `${displayName} — About`
-  return {
-    title,
-    description,
-    openGraph: {
-      title: ogTitle,
-      description,
-      ...(og ? { images: og } : {}),
-    },
-  }
+  return pageMetadata("/about", { title: "About", description, image: site.avatarPublicId })
 }
 
 export default async function AboutPage() {
-  const resume = await getResumeProfile()
-  return <AboutResumeView resume={resume} />
+  const [profile, projects, { site }] = await Promise.all([getResumeProfile(), getProjects(), getSiteAndNav()])
+  const resume = { ...profile, displayName: profile.displayName.trim() || site.name, email: profile.email.trim() || site.email }
+  return <AboutResumeView resume={resume} projects={projects} />
 }

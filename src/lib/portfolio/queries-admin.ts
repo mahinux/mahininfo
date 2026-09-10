@@ -18,20 +18,10 @@ export type SiteConfigRow = {
   avatar_public_id: string
   logo_public_id: string
   google_font_family: string
+  theme_color: string
+  favicon_public_id: string
   nav_items: NavItem[]
   home_page: unknown
-  seo_home_title: string
-  seo_home_description: string
-  seo_home_og_public_id: string
-  seo_projects_title: string
-  seo_projects_description: string
-  seo_projects_og_public_id: string
-  seo_blog_title: string
-  seo_blog_description: string
-  seo_blog_og_public_id: string
-  seo_about_title: string
-  seo_about_description: string
-  seo_about_og_public_id: string
 }
 
 export type ProjectRow = Project & {
@@ -88,28 +78,10 @@ export async function fetchSiteConfigRow(): Promise<SiteConfigRow | null> {
     logo_public_id: typeof data.logo_public_id === "string" ? data.logo_public_id : "",
     google_font_family:
       typeof data.google_font_family === "string" ? data.google_font_family : "",
+    theme_color: typeof data.theme_color === "string" ? data.theme_color : "",
+    favicon_public_id: typeof data.favicon_public_id === "string" ? data.favicon_public_id : "",
     nav_items: parseNav(data.nav_items),
     home_page: data.home_page ?? {},
-    seo_home_title: typeof data.seo_home_title === "string" ? data.seo_home_title : "",
-    seo_home_description:
-      typeof data.seo_home_description === "string" ? data.seo_home_description : "",
-    seo_home_og_public_id:
-      typeof data.seo_home_og_public_id === "string" ? data.seo_home_og_public_id : "",
-    seo_projects_title: typeof data.seo_projects_title === "string" ? data.seo_projects_title : "",
-    seo_projects_description:
-      typeof data.seo_projects_description === "string" ? data.seo_projects_description : "",
-    seo_projects_og_public_id:
-      typeof data.seo_projects_og_public_id === "string" ? data.seo_projects_og_public_id : "",
-    seo_blog_title: typeof data.seo_blog_title === "string" ? data.seo_blog_title : "",
-    seo_blog_description:
-      typeof data.seo_blog_description === "string" ? data.seo_blog_description : "",
-    seo_blog_og_public_id:
-      typeof data.seo_blog_og_public_id === "string" ? data.seo_blog_og_public_id : "",
-    seo_about_title: typeof data.seo_about_title === "string" ? data.seo_about_title : "",
-    seo_about_description:
-      typeof data.seo_about_description === "string" ? data.seo_about_description : "",
-    seo_about_og_public_id:
-      typeof data.seo_about_og_public_id === "string" ? data.seo_about_og_public_id : "",
   }
 }
 

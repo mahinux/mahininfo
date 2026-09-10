@@ -1,19 +1,24 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowUpRightIcon, ImageIcon } from "lucide-react"
+import { ImageIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { cloudinaryFeaturedImageUrl } from "@/lib/cloudinary"
 import type { Project } from "@/lib/portfolio/types"
+import { cn } from "@/lib/utils"
 
 type ProjectCardProps = {
   project: Project
+  /** Compact card: image + title only, no summary. */
+  titleOnly?: boolean
+  /** Show the tags footer even in `titleOnly` mode. Defaults to the opposite of `titleOnly`. */
+  showTags?: boolean
   /** When set, detail page back link targets this path (e.g. `/` from home, `/projects` from listing). */
   returnTo?: "/" | "/projects" | "/blog" | "/about"
 }
 
-export function ProjectCard({ project, returnTo }: ProjectCardProps) {
+export function ProjectCard({ project, returnTo, titleOnly = false, showTags = !titleOnly }: ProjectCardProps) {
   const detailHref =
     returnTo != null
       ? `/projects/${project.slug}?returnTo=${encodeURIComponent(returnTo)}`
@@ -21,7 +26,7 @@ export function ProjectCard({ project, returnTo }: ProjectCardProps) {
   const featuredUrl = cloudinaryFeaturedImageUrl(project.featuredImagePublicId, "card")
 
   return (
-    <Link href={detailHref} className="group block h-full focus-visible:outline-none">
+    <Link href={detailHref} title={project.title} className="group block h-full min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4">
       <Card className="h-full flex flex-col gap-0 overflow-hidden border border-[color:var(--border-subtle)] py-0 shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
         <div className="relative aspect-video w-full shrink-0 overflow-hidden border-b border-border/60 bg-muted">
           {featuredUrl ? (
@@ -41,27 +46,23 @@ export function ProjectCard({ project, returnTo }: ProjectCardProps) {
             </div>
           )}
         </div>
-        <CardHeader className="gap-2 pt-4 pb-3 sm:pt-5">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {project.year}
-            </p>
-            <ArrowUpRightIcon className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-          </div>
-          <h3 className="font-heading text-lg font-semibold leading-snug tracking-tight group-hover:text-primary">
+        <CardHeader className={cn("gap-2 pt-4 pb-3 sm:pt-5", titleOnly && showTags && "flex-1")}>
+          <h3 className="line-clamp-2 break-words font-heading text-lg font-semibold leading-snug tracking-tight group-hover:text-primary">
             {project.title}
           </h3>
         </CardHeader>
-        <CardContent className="flex-1 pb-4">
+        {!titleOnly && <CardContent className="flex-1 pb-4">
           <p className="text-sm text-muted-foreground leading-relaxed">{project.summary}</p>
-        </CardContent>
-        <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/20 pt-4">
-          {project.tags.map((tag) => (
-            <Badge key={tag} variant="secondary" className="font-normal">
-              {tag}
-            </Badge>
-          ))}
-        </CardFooter>
+        </CardContent>}
+        {showTags && project.tags.length > 0 && (
+          <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/20 pt-4">
+            {project.tags.map((tag) => (
+              <Badge key={tag} variant="secondary" className="font-normal">
+                {tag}
+              </Badge>
+            ))}
+          </CardFooter>
+        )}
       </Card>
     </Link>
   )

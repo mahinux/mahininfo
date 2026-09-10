@@ -5,12 +5,15 @@ import { redirect } from "next/navigation"
 
 import { isDashboardAdmin } from "@/lib/auth/dashboard"
 import { sanitizeGoogleFontFamily } from "@/lib/google-fonts"
+import { sanitizeThemeColor } from "@/lib/theme-color"
 import { RESUME_PROFILE_ID, SITE_CONFIG_ID } from "@/lib/portfolio/constants"
 import type { ResumePublic } from "@/lib/portfolio/resume-types"
 import { persistFeaturedImageReference } from "@/lib/cloudinary"
 import { stripHtmlToPlain } from "@/lib/html-utils"
 import { uploadImageBuffer } from "@/lib/cloudinary-server"
 import { parseHomePageJson } from "@/lib/portfolio/home-page"
+import { parseNavigation } from "@/lib/portfolio/navigation"
+import { parseMeetingEmbed } from "@/lib/meeting-embed"
 import { createClient } from "@/lib/supabase/server"
 
 export type ActionResult = {
@@ -97,6 +100,10 @@ export async function updateSiteConfigAction(formData: FormData): Promise<Action
   } catch {
     return { error: "Navigation JSON is invalid." }
   }
+  if (!Array.isArray(nav_items) || parseNavigation(nav_items).length !== nav_items.length) {
+    return { error: "Each menu item needs a label and a valid path, anchor, or HTTP(S) link." }
+  }
+  nav_items = parseNavigation(nav_items)
 
   const payload = {
     id: SITE_CONFIG_ID,
@@ -111,6 +118,7 @@ export async function updateSiteConfigAction(formData: FormData): Promise<Action
     avatar_public_id: String(formData.get("avatar_public_id") ?? "").trim(),
     logo_public_id: persistFeaturedImageReference(String(formData.get("logo_public_id") ?? "")),
     google_font_family: sanitizeGoogleFontFamily(String(formData.get("google_font_family") ?? "")),
+    theme_color: sanitizeThemeColor(formData.get("theme_color")),
     nav_items,
   }
 
@@ -121,13 +129,6 @@ export async function updateSiteConfigAction(formData: FormData): Promise<Action
   return { success: true }
 }
 
-const SITE_SEO_OG_COLUMNS = {
-  home: "seo_home_og_public_id",
-  projects: "seo_projects_og_public_id",
-  blog: "seo_blog_og_public_id",
-  about: "seo_about_og_public_id",
-} as const
-
 export async function updateHomePageAndSeoAction(formData: FormData): Promise<ActionResult> {
   try {
     await guard()
@@ -136,25 +137,28 @@ export async function updateHomePageAndSeoAction(formData: FormData): Promise<Ac
   }
 
   const supabase = await createClient()
-  const { data: existingRow } = await supabase
+  const { data: existingRow, error: readError } = await supabase
     .from("site_config")
     .select("home_page")
     .eq("id", SITE_CONFIG_ID)
     .maybeSingle()
+  if (readError) return { error: readError.message }
   const prevHome = parseHomePageJson(existingRow?.home_page ?? {})
+  const meetingEmbedCode = String(formData.get("meeting_embed_code") ?? "").trim()
+  if (meetingEmbedCode && !parseMeetingEmbed(meetingEmbedCode)) {
+    return { error: "Paste an HTTPS booking URL, an iframe embed, or a Calendly inline embed code." }
+  }
 
   const home_page = {
     ...prevHome,
-    heroBadge: String(formData.get("hero_badge") ?? "").trim(),
-    heroHeadingLead: String(formData.get("hero_heading_lead") ?? "").trim(),
-    heroHeadingHighlight: String(formData.get("hero_heading_highlight") ?? "").trim(),
+    heroTitle: String(formData.get("hero_title") ?? "").trim(),
+    heroContactText: String(formData.get("hero_contact_text") ?? "").trim(),
     heroIntro: String(formData.get("hero_intro") ?? "").trim(),
     selectedWorkTitle: String(formData.get("selected_work_title") ?? "").trim(),
     selectedWorkDescription: String(formData.get("selected_work_description") ?? "").trim(),
     writingTitle: String(formData.get("writing_title") ?? "").trim(),
     writingDescription: String(formData.get("writing_description") ?? "").trim(),
-    calendlyTitle: String(formData.get("calendly_title") ?? "").trim(),
-    calendlyDescription: String(formData.get("calendly_description") ?? "").trim(),
+    meetingEmbedCode,
     projectsListing: {
       kicker: String(formData.get("projects_list_kicker") ?? "").trim(),
       title: String(formData.get("projects_list_title") ?? "").trim(),
@@ -167,35 +171,38 @@ export async function updateHomePageAndSeoAction(formData: FormData): Promise<Ac
     },
   }
 
-  const payload = {
-    home_page,
-    seo_home_title: String(formData.get("seo_home_title") ?? "").trim(),
-    seo_home_description: String(formData.get("seo_home_description") ?? "").trim(),
-    seo_home_og_public_id: persistFeaturedImageReference(
-      String(formData.get("seo_home_og_public_id") ?? ""),
-    ),
-    seo_projects_title: String(formData.get("seo_projects_title") ?? "").trim(),
-    seo_projects_description: String(formData.get("seo_projects_description") ?? "").trim(),
-    seo_projects_og_public_id: persistFeaturedImageReference(
-      String(formData.get("seo_projects_og_public_id") ?? ""),
-    ),
-    seo_blog_title: String(formData.get("seo_blog_title") ?? "").trim(),
-    seo_blog_description: String(formData.get("seo_blog_description") ?? "").trim(),
-    seo_blog_og_public_id: persistFeaturedImageReference(
-      String(formData.get("seo_blog_og_public_id") ?? ""),
-    ),
-    seo_about_title: String(formData.get("seo_about_title") ?? "").trim(),
-    seo_about_description: String(formData.get("seo_about_description") ?? "").trim(),
-    seo_about_og_public_id: persistFeaturedImageReference(
-      String(formData.get("seo_about_og_public_id") ?? ""),
-    ),
-  }
-
-  const { error } = await supabase.from("site_config").update(payload).eq("id", SITE_CONFIG_ID)
+  const { error } = await supabase.from("site_config").update({ home_page }).eq("id", SITE_CONFIG_ID)
   if (error) return { error: error.message }
 
   revalidatePublicSite()
   revalidatePath("/dashboard/site")
+  return { success: true }
+}
+
+export async function saveHeadScriptsAction(formData: FormData): Promise<ActionResult> {
+  try {
+    await guard()
+  } catch {
+    return { error: "Unauthorized." }
+  }
+
+  const headScripts = String(formData.get("head_scripts") ?? "").trim()
+  if (headScripts.length > 20000) return { error: "Header scripts must be under 20,000 characters." }
+
+  const supabase = await createClient()
+  const { data: existingRow, error: readErr } = await supabase
+    .from("site_config")
+    .select("home_page")
+    .eq("id", SITE_CONFIG_ID)
+    .maybeSingle()
+  if (readErr) return { error: readErr.message }
+
+  const home_page = { ...parseHomePageJson(existingRow?.home_page ?? {}), headScripts }
+  const { error } = await supabase.from("site_config").update({ home_page }).eq("id", SITE_CONFIG_ID)
+  if (error) return { error: error.message }
+
+  revalidatePublicSite()
+  revalidatePath("/dashboard/seo")
   return { success: true }
 }
 
@@ -459,6 +466,9 @@ export async function uploadHeroImageAction(formData: FormData): Promise<ActionR
 const SITE_LOGO_FOLDER =
   process.env.CLOUDINARY_SITE_LOGO_FOLDER?.trim() ?? "portfolio/site-logo"
 
+const SITE_FAVICON_FOLDER =
+  process.env.CLOUDINARY_SITE_FAVICON_FOLDER?.trim() ?? "portfolio/site-favicon"
+
 export async function uploadSiteLogoAction(formData: FormData): Promise<ActionResult> {
   try {
     await guard()
@@ -529,6 +539,76 @@ export async function clearSiteLogoAction(): Promise<ActionResult> {
   return { success: true }
 }
 
+export async function uploadFaviconAction(formData: FormData): Promise<ActionResult> {
+  try {
+    await guard()
+  } catch {
+    return { error: "Unauthorized." }
+  }
+
+  const file = formData.get("file")
+  if (!file || !(file instanceof File)) {
+    return { error: "Choose an image file." }
+  }
+  if (file.size === 0) {
+    return { error: "Empty file." }
+  }
+  if (file.size > MAX_HERO_UPLOAD_BYTES) {
+    return { error: "Image too large (max 5 MB)." }
+  }
+  if (!isAllowedImageUpload(file)) {
+    return { error: "Use JPEG, PNG, WebP, or GIF." }
+  }
+
+  let buffer: Buffer
+  try {
+    buffer = Buffer.from(await file.arrayBuffer())
+  } catch {
+    return { error: "Could not read the file." }
+  }
+
+  let publicId: string
+  let secureUrl: string
+  try {
+    const uploaded = await uploadImageBuffer(buffer, { folder: SITE_FAVICON_FOLDER })
+    publicId = uploaded.public_id
+    secureUrl = uploaded.secure_url
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Cloudinary upload failed."
+    return { error: msg }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("site_config")
+    .update({ favicon_public_id: publicId })
+    .eq("id", SITE_CONFIG_ID)
+
+  if (error) return { error: error.message }
+
+  revalidatePublicSite()
+  return { success: true, publicId, secureUrl }
+}
+
+export async function clearFaviconAction(): Promise<ActionResult> {
+  try {
+    await guard()
+  } catch {
+    return { error: "Unauthorized." }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("site_config")
+    .update({ favicon_public_id: "" })
+    .eq("id", SITE_CONFIG_ID)
+
+  if (error) return { error: error.message }
+
+  revalidatePublicSite()
+  return { success: true }
+}
+
 export async function uploadFeaturedImageAction(formData: FormData): Promise<ActionResult> {
   try {
     await guard()
@@ -557,33 +637,6 @@ export async function uploadFeaturedImageAction(formData: FormData): Promise<Act
     buffer = Buffer.from(await file.arrayBuffer())
   } catch {
     return { error: "Could not read the file." }
-  }
-
-  if (targetRaw === "site_seo") {
-    const slot = String(formData.get("seo_slot") ?? "").trim() as keyof typeof SITE_SEO_OG_COLUMNS
-    if (!SITE_SEO_OG_COLUMNS[slot]) {
-      return { error: "Invalid SEO image slot." }
-    }
-    const col = SITE_SEO_OG_COLUMNS[slot]
-    const folder =
-      process.env.CLOUDINARY_SITE_SEO_FOLDER?.trim() ?? "portfolio/site-seo"
-    let publicId: string
-    let secureUrl: string
-    try {
-      const uploaded = await uploadImageBuffer(buffer, { folder })
-      publicId = uploaded.public_id
-      secureUrl = uploaded.secure_url
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Cloudinary upload failed."
-      return { error: msg }
-    }
-    const supabase = await createClient()
-    const stored = persistFeaturedImageReference(secureUrl)
-    const { error } = await supabase.from("site_config").update({ [col]: stored }).eq("id", SITE_CONFIG_ID)
-    if (error) return { error: error.message }
-    revalidatePublicSite()
-    revalidatePath("/dashboard/site")
-    return { success: true, publicId, secureUrl }
   }
 
   if (targetRaw === "testimonial") {

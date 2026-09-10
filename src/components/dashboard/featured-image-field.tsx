@@ -13,9 +13,7 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 type Props = {
-  target: "project" | "blog" | "site_seo" | "client_logo" | "testimonial"
-  /** Required when `target` is `site_seo` (which page’s OG image). */
-  seoSlot?: "home" | "projects" | "blog" | "about"
+  target: "project" | "blog" | "client_logo" | "testimonial"
   entityId?: string | null
   initialPublicId?: string
   /** From the server (reads CLOUDINARY_URL / NEXT_PUBLIC_*). Client bundles do not see CLOUDINARY_URL. */
@@ -28,7 +26,6 @@ type Props = {
 
 export function FeaturedImageField({
   target,
-  seoSlot,
   entityId,
   initialPublicId = "",
   cloudinaryCloudName,
@@ -58,26 +55,22 @@ export function FeaturedImageField({
   const previewUrl = justUploadedUrl ?? derivedPreviewUrl
 
   const folderHint =
-    target === "site_seo"
-      ? "portfolio/site-seo"
-      : target === "client_logo"
-        ? "portfolio/client-logos"
-        : target === "testimonial"
-          ? "portfolio/testimonials"
-          : target === "blog"
-            ? "portfolio/blog"
-            : "portfolio/projects"
+    target === "client_logo"
+      ? "portfolio/client-logos"
+      : target === "testimonial"
+        ? "portfolio/testimonials"
+        : target === "blog"
+          ? "portfolio/blog"
+          : "portfolio/projects"
 
   const envKeyHint =
-    target === "site_seo"
-      ? "CLOUDINARY_SITE_SEO_FOLDER"
-      : target === "client_logo"
-        ? "CLOUDINARY_CLIENT_LOGOS_FOLDER"
-        : target === "testimonial"
-          ? "CLOUDINARY_TESTIMONIALS_FOLDER"
-          : target === "blog"
-            ? "CLOUDINARY_BLOG_FOLDER"
-            : "CLOUDINARY_PROJECTS_FOLDER"
+    target === "client_logo"
+      ? "CLOUDINARY_CLIENT_LOGOS_FOLDER"
+      : target === "testimonial"
+        ? "CLOUDINARY_TESTIMONIALS_FOLDER"
+        : target === "blog"
+          ? "CLOUDINARY_BLOG_FOLDER"
+          : "CLOUDINARY_PROJECTS_FOLDER"
 
   const heading = fieldLabel ?? (target === "testimonial" ? "Author photo" : "Featured image")
 
@@ -91,7 +84,6 @@ export function FeaturedImageField({
     fd.append("file", file)
     fd.append("target", target)
     if (entityId) fd.append("entityId", entityId)
-    if (target === "site_seo" && seoSlot) fd.append("seo_slot", seoSlot)
 
     setPending(true)
     try {
@@ -107,7 +99,7 @@ export function FeaturedImageField({
         setPublicId(result.publicId)
       }
       toast.success(
-        entityId || target === "site_seo" || target === "client_logo" || target === "testimonial"
+        entityId || target === "client_logo" || target === "testimonial"
           ? target === "testimonial"
             ? "Avatar saved."
             : "Featured image saved."
@@ -115,13 +107,7 @@ export function FeaturedImageField({
       )
       setFile(null)
       setFileInputKey((k) => k + 1)
-      if (
-        entityId ||
-        target === "site_seo" ||
-        target === "client_logo" ||
-        target === "testimonial"
-      )
-        router.refresh()
+      if (entityId || target === "client_logo" || target === "testimonial") router.refresh()
     } finally {
       setPending(false)
     }
@@ -170,7 +156,7 @@ export function FeaturedImageField({
               Image file
             </Label>
             <Input
-              id={`featured-file-${target}-${seoSlot ?? "default"}`}
+              id={`featured-file-${target}`}
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               disabled={pending}
@@ -186,7 +172,7 @@ export function FeaturedImageField({
           <div className="space-y-2">
             <Label htmlFor={`featured-public-id-${target}`}>Cloudinary public ID</Label>
             <Input
-              id={`featured-public-id-${target}-${seoSlot ?? "default"}`}
+              id={`featured-public-id-${target}`}
               name={formFieldName}
               value={publicId}
               onChange={(e) => {

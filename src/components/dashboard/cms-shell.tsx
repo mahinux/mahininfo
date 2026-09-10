@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator"
 const links = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/dashboard/site", label: "Site & footer", icon: SettingsIcon },
+  { href: "/dashboard/seo", label: "SEO", icon: SettingsIcon },
   { href: "/dashboard/about", label: "About / resume", icon: UserCircleIcon },
   { href: "/dashboard/client-logos", label: "Client logos", icon: Building2Icon },
   { href: "/dashboard/testimonials", label: "Testimonials", icon: QuoteIcon },
@@ -69,6 +70,7 @@ export function CmsShell({ children }: { children: React.ReactNode }) {
             Site
           </Button>
         </header>
+        <nav aria-label="Dashboard navigation" className="flex flex-wrap gap-2 border-b p-3 md:hidden">{links.map(({ href, label }) => <Link key={href} href={href} className="rounded border px-3 py-2 text-sm">{label}</Link>)}</nav>
         <div className="flex-1 overflow-auto p-4 md:p-8">{children}</div>
       </div>
     </div>

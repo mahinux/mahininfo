@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { MailIcon, MapPinIcon, MessageCircleIcon, PhoneIcon } from "lucide-react"
 
-import { CalendlyInlineEmbed } from "@/components/blocks/calendly-inline-embed"
+import { MeetingBookingCard } from "@/components/blocks/meeting-booking-card"
 import { SaveContactButton } from "@/components/blocks/save-contact-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,8 +14,7 @@ type Props = {
   siteName: string
   displayEmail: string
   vcard: { content: string; fileName: string }
-  calendlyTitle: string
-  calendlyDescription: string
+  meetingEmbedCode: string
 }
 
 export function ContactPageView({
@@ -23,14 +22,13 @@ export function ContactPageView({
   siteName,
   displayEmail,
   vcard,
-  calendlyTitle,
-  calendlyDescription,
+  meetingEmbedCode,
 }: Props) {
   const social = resume.socialProfiles.filter((s) => s.label.trim() && s.url.trim())
   const waUrl = contactWhatsAppChatUrl()
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    <div className="site-container py-14 sm:py-20">
       <div className="max-w-2xl">
         <p className="text-sm font-medium uppercase tracking-wider text-primary">Contact</p>
         <h1 className="mt-2 font-heading text-4xl font-semibold tracking-tight sm:text-5xl">Get in touch</h1>
@@ -121,18 +119,16 @@ export function ContactPageView({
             </CardContent>
           </Card>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Business inquiries for {siteName} can also use email or the calendar below.
+            Business inquiries for {siteName} can also use email or book a call below.
           </p>
         </div>
       </div>
 
-      <section className="mt-16 min-w-0 sm:mt-20">
-        <div className="min-w-0 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-violet-500/5 p-4 ring-1 ring-[color:var(--border-subtle)] sm:p-8 lg:p-10">
-          <h2 className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">{calendlyTitle}</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">{calendlyDescription}</p>
-          <CalendlyInlineEmbed />
-        </div>
-      </section>
+      {meetingEmbedCode.trim() && (
+        <section aria-label="Book a meeting" className="mt-16 min-w-0 sm:mt-20">
+          <MeetingBookingCard embedCode={meetingEmbedCode} />
+        </section>
+      )}
     </div>
   )
 }

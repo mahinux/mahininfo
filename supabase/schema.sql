@@ -55,12 +55,16 @@ create table if not exists public.site_config (
   ]'::jsonb,
   avatar_public_id text not null default '',
   logo_public_id text not null default '',
-  google_font_family text not null default ''
+  google_font_family text not null default '',
+  theme_color text not null default '',
+  favicon_public_id text not null default ''
 );
 
 alter table public.site_config add column if not exists avatar_public_id text not null default '';
 alter table public.site_config add column if not exists logo_public_id text not null default '';
 alter table public.site_config add column if not exists google_font_family text not null default '';
+alter table public.site_config add column if not exists theme_color text not null default '';
+alter table public.site_config add column if not exists favicon_public_id text not null default '';
 
 create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),

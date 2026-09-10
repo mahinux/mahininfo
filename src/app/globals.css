@@ -252,6 +252,14 @@
 
 /* TipTap rich-text editor (styles kept out of TS strings so Tailwind does not generate broken arbitrary selectors). */
 @layer components {
+  .site-container {
+    width: 100%;
+    max-width: 740px;
+    min-width: 0;
+    margin-inline: auto;
+    padding-inline: 24px;
+  }
+
   .tiptap-root {
     max-width: none;
     padding: 0.75rem;
@@ -431,4 +439,22 @@
       transform: none !important;
     }
   }
+}
+
+@media print {
+  @page { margin: 18mm; }
+  body:has(.resume-document) { background: white !important; color: black !important; }
+  body:has(.resume-document)::before,
+  body:has(.resume-document) header:not(.resume-document header),
+  body:has(.resume-document) footer,
+  body:has(.resume-document) .resume-actions { display: none !important; }
+  .resume-page { max-width: none; padding: 0; }
+  .resume-document { margin: 0; font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; }
+  .resume-document h1 { font-size: 22pt; }
+  .resume-document h2 { font-size: 12pt; }
+  .resume-document h3 { font-size: 11pt; }
+  .resume-document h2, .resume-document h3 { break-after: avoid; }
+  .resume-document p, .resume-document li { orphans: 3; widows: 3; }
+  .resume-entry { break-inside: avoid; }
+  .resume-document a { color: black; }
 }
